@@ -10,8 +10,8 @@ public class Main {
             if(n.equals("exit")){
                 return;
             }
-            else if(n.contains("echo")){
-                System.out.println(n.substring(5, n.length()));
+            else if(n.startsWith("echo ")){
+                System.out.println(n.substring(5));
             }
             else{
                 System.out.println(n + ":" + " command not found");
