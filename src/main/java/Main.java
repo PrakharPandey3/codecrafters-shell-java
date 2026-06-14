@@ -6,7 +6,7 @@ public class Main {
         Scanner sc = new Scanner(System.in);
         while(true){
             System.out.print("$ ");            
-            String n = sc.next();
+            String n = sc.nextLine();
             if(n.equals("exit")){
                 return;
             }
