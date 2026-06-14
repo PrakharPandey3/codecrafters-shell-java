@@ -7,7 +7,7 @@ public class Main {
         while(true){
             System.out.print("$ ");            
             String n = sc.next();
-            System.out.print(n + ":" + " command not found");
+            System.out.println(n + ":" + " command not found");
         }
     }
 }
