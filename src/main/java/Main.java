@@ -1,3 +1,6 @@
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Scanner;
 
 public class Main {
@@ -17,7 +20,19 @@ public class Main {
                 if(n.substring(5).equals("exit") || n.substring(5).equals("echo") || n.substring(5).equals("type")){
                     System.out.println(n.substring(5) + " is a shell builtin");
                 }else{
-                    System.out.println(n.substring(5) + ": not found");
+                    String pathEnv = System.getenv("PATH");
+                    boolean found = false;
+                    for(String dir : pathEnv.split(File.pathSeparator)){
+                        Path path = Path.of(dir, n.substring(5));
+                        if(Files.exists(path) && Files.isExecutable(path)){
+                            System.out.println(n.substring(5) + " is " + path);
+                            found = true;
+                            break;
+                        }
+                    }
+                    if(!found){
+                        System.out.println(n.substring(5) + ": not found");
+                    }
                 }
             }
             else{
