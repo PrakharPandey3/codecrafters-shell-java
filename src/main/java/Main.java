@@ -276,8 +276,6 @@ public class Main {
                 }
             } else if (command.equals("jobs")) {
 
-                reapJobs(jobs);
-
                 int totalJobs = jobs.size();
 
                 for (int i = 0; i < totalJobs; i++) {
