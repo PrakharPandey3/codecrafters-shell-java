@@ -2,6 +2,8 @@
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class Main {
@@ -18,6 +20,34 @@ public class Main {
         }
 
         return null;
+    }
+
+    private static List<String> parseCommand(String input) {
+        List<String> args = new ArrayList<>();
+
+        StringBuilder current = new StringBuilder();
+        boolean inSingleQuotes = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char ch = input.charAt(i);
+
+            if (ch == '\'') {
+                inSingleQuotes = !inSingleQuotes;
+            } else if (Character.isWhitespace(ch) && !inSingleQuotes) {
+                if (current.length() > 0) {
+                    args.add(current.toString());
+                    current.setLength(0);
+                }
+            } else {
+                current.append(ch);
+            }
+        }
+
+        if (current.length() > 0) {
+            args.add(current.toString());
+        }
+
+        return args;
     }
 
     public static void main(String[] args) throws Exception {
@@ -53,8 +83,17 @@ public class Main {
                 }
             } else if (input.equals("pwd")) {
                 System.out.println(currentDirectory.toAbsolutePath());
-            } else if (input.startsWith("echo ")) {
-                System.out.println(input.substring(5));
+            }
+            List<String> parts = parseCommand(input);
+
+            if (!parts.isEmpty() && parts.get(0).equals("echo")) {
+                for (int i = 1; i < parts.size(); i++) {
+                    if (i > 1) {
+                        System.out.print(" ");
+                    }
+                    System.out.print(parts.get(i));
+                }
+                System.out.println();
             } else if (input.startsWith("type ")) {
                 String command = input.substring(5);
 
@@ -75,8 +114,8 @@ public class Main {
                     }
                 }
             } else {
-                String[] parts = input.split("\\s+");
-                String command = parts[0];
+                // List<String> parts = parseCommand(input);
+                String command = parts.get(0);
 
                 Path executable = findExecutable(command);
 
