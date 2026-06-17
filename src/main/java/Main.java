@@ -283,48 +283,54 @@ public class Main {
             List<String> right,
             Path currentDirectory) throws Exception {
 
+        boolean leftBuiltin = isBuiltin(left.get(0));
+        boolean rightBuiltin = isBuiltin(right.get(0));
+
+        // Both external -> use OS pipeline
+        if (!leftBuiltin && !rightBuiltin) {
+
+            ProcessBuilder pb1 = new ProcessBuilder(left);
+            pb1.directory(currentDirectory.toFile());
+            pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+            ProcessBuilder pb2 = new ProcessBuilder(right);
+            pb2.directory(currentDirectory.toFile());
+            pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+            pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+
+            List<Process> processes
+                    = ProcessBuilder.startPipeline(List.of(pb1, pb2));
+
+            processes.get(1).waitFor();
+            return;
+        }
+
+        // builtin pipeline handling
         String leftOutput;
 
-        if (isBuiltin(left.get(0))) {
-
-            leftOutput = executeBuiltin(
-                    left,
-                    currentDirectory
-            );
-
+        if (leftBuiltin) {
+            leftOutput = executeBuiltin(left, currentDirectory);
         } else {
-
-            ProcessBuilder pb
-                    = new ProcessBuilder(left);
-
+            ProcessBuilder pb = new ProcessBuilder(left);
             pb.directory(currentDirectory.toFile());
 
             Process p = pb.start();
 
-            leftOutput
-                    = new String(
-                            p.getInputStream()
-                                    .readAllBytes()
-                    );
+            leftOutput = new String(
+                    p.getInputStream().readAllBytes()
+            );
 
             p.waitFor();
         }
 
-        if (isBuiltin(right.get(0))) {
-
+        if (rightBuiltin) {
             System.out.print(
-                    executeBuiltin(
-                            right,
-                            currentDirectory
-                    )
+                    executeBuiltin(right, currentDirectory)
             );
-
             return;
         }
 
-        ProcessBuilder pb
-                = new ProcessBuilder(right);
-
+        ProcessBuilder pb = new ProcessBuilder(right);
         pb.directory(currentDirectory.toFile());
 
         Process p = pb.start();
