@@ -235,34 +235,52 @@ public class Main {
                 }
             } else if (command.equals("jobs")) {
 
-                List<Job> runningJobs = new ArrayList<>();
+                List<Job> jobsToRemove = new ArrayList<>();
 
-                for (Job job : jobs) {
-                    if (job.process.isAlive()) {
-                        runningJobs.add(job);
-                    }
-                }
+                for (int i = 0; i < jobs.size(); i++) {
 
-                for (int i = 0; i < runningJobs.size(); i++) {
+                    Job job = jobs.get(i);
 
-                    Job job = runningJobs.get(i);
+                    boolean done = !job.process.isAlive();
 
                     char marker = ' ';
 
-                    if (i == runningJobs.size() - 1) {
+                    if (i == jobs.size() - 1) {
                         marker = '+';
-                    } else if (i == runningJobs.size() - 2) {
+                    } else if (i == jobs.size() - 2) {
                         marker = '-';
                     }
 
-                    System.out.printf(
-                            "[%d]%c  %-24s%s%n",
-                            job.id,
-                            marker,
-                            "Running",
-                            job.command
-                    );
+                    if (done) {
+
+                        String cmd = job.command;
+                        if (cmd.endsWith(" &")) {
+                            cmd = cmd.substring(0, cmd.length() - 2);
+                        }
+
+                        System.out.printf(
+                                "[%d]%c  %-24s%s%n",
+                                job.id,
+                                marker,
+                                "Done",
+                                cmd
+                        );
+
+                        jobsToRemove.add(job);
+
+                    } else {
+
+                        System.out.printf(
+                                "[%d]%c  %-24s%s%n",
+                                job.id,
+                                marker,
+                                "Running",
+                                job.command
+                        );
+                    }
                 }
+
+                jobs.removeAll(jobsToRemove);
             }// pwd
             else if (command.equals("pwd")) {
                 System.out.println(currentDirectory.toAbsolutePath());
