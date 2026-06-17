@@ -282,25 +282,53 @@ public class Main {
             List<List<String>> commands,
             Path currentDirectory) throws Exception {
 
+        boolean hasBuiltin = false;
+
+        for (List<String> cmd : commands) {
+            if (isBuiltin(cmd.get(0))) {
+                hasBuiltin = true;
+                break;
+            }
+        }
+
+        // Fast path: all commands are external
+        if (!hasBuiltin) {
+
+            List<ProcessBuilder> builders = new ArrayList<>();
+
+            for (List<String> cmd : commands) {
+
+                ProcessBuilder pb = new ProcessBuilder(cmd);
+                pb.directory(currentDirectory.toFile());
+                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                builders.add(pb);
+            }
+
+            builders.get(builders.size() - 1)
+                    .redirectOutput(ProcessBuilder.Redirect.INHERIT);
+
+            List<Process> processes
+                    = ProcessBuilder.startPipeline(builders);
+
+            processes.get(processes.size() - 1).waitFor();
+            return;
+        }
+
+        // fallback for builtin pipelines
         String input = "";
 
-        for (int i = 0; i < commands.size(); i++) {
-
-            List<String> cmd = commands.get(i);
-
-            boolean builtin = isBuiltin(cmd.get(0));
+        for (List<String> cmd : commands) {
 
             String output;
 
-            if (builtin) {
+            if (isBuiltin(cmd.get(0))) {
 
                 output = executeBuiltin(cmd, currentDirectory);
 
             } else {
 
-                ProcessBuilder pb
-                        = new ProcessBuilder(cmd);
-
+                ProcessBuilder pb = new ProcessBuilder(cmd);
                 pb.directory(currentDirectory.toFile());
 
                 Process p = pb.start();
