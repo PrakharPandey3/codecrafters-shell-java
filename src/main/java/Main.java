@@ -136,6 +136,7 @@ public class Main {
     }
 
     public static void main(String[] args) throws Exception {
+        int nextJobId = 1;
 
         Scanner sc = new Scanner(System.in);
         Path currentDirectory = Path.of(System.getProperty("user.dir"));
@@ -153,6 +154,12 @@ public class Main {
 
             ParsedCommand parsed = parseRedirection(tokens);
             List<String> parts = parsed.args;
+            boolean background = false;
+
+            if (!parts.isEmpty() && parts.get(parts.size() - 1).equals("&")) {
+                background = true;
+                parts.remove(parts.size() - 1);
+            }
 
             if (parts.isEmpty()) {
                 continue;
@@ -320,7 +327,13 @@ public class Main {
                     }
 
                     Process process = pb.start();
-                    process.waitFor();
+
+                    if (background) {
+                        System.out.println("[" + nextJobId + "] " + process.pid());
+                        nextJobId++;
+                    } else {
+                        process.waitFor();
+                    }
                 }
             }
         }
