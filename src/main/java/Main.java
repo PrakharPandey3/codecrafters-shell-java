@@ -150,6 +150,47 @@ public class Main {
         }
     }
 
+    private static void reapJobs(List<Job> jobs) {
+
+        List<Job> jobsToRemove = new ArrayList<>();
+
+        int totalJobs = jobs.size();
+
+        for (int i = 0; i < totalJobs; i++) {
+
+            Job job = jobs.get(i);
+
+            if (!job.process.isAlive()) {
+
+                char marker = ' ';
+
+                if (i == totalJobs - 1) {
+                    marker = '+';
+                } else if (i == totalJobs - 2) {
+                    marker = '-';
+                }
+
+                String cmd = job.command;
+
+                if (cmd.endsWith(" &")) {
+                    cmd = cmd.substring(0, cmd.length() - 2);
+                }
+
+                System.out.printf(
+                        "[%d]%c  %-24s%s%n",
+                        job.id,
+                        marker,
+                        "Done",
+                        cmd
+                );
+
+                jobsToRemove.add(job);
+            }
+        }
+
+        jobs.removeAll(jobsToRemove);
+    }
+
     public static void main(String[] args) throws Exception {
         List<Job> jobs = new ArrayList<>();
         int nextJobId = 1;
@@ -158,7 +199,7 @@ public class Main {
         Path currentDirectory = Path.of(System.getProperty("user.dir"));
 
         while (true) {
-
+            reapJobs(jobs);
             System.out.print("$ ");
             String input = sc.nextLine();
 
@@ -235,52 +276,30 @@ public class Main {
                 }
             } else if (command.equals("jobs")) {
 
-                List<Job> jobsToRemove = new ArrayList<>();
+                reapJobs(jobs);
 
-                for (int i = 0; i < jobs.size(); i++) {
+                int totalJobs = jobs.size();
+
+                for (int i = 0; i < totalJobs; i++) {
 
                     Job job = jobs.get(i);
 
-                    boolean done = !job.process.isAlive();
-
                     char marker = ' ';
 
-                    if (i == jobs.size() - 1) {
+                    if (i == totalJobs - 1) {
                         marker = '+';
-                    } else if (i == jobs.size() - 2) {
+                    } else if (i == totalJobs - 2) {
                         marker = '-';
                     }
 
-                    if (done) {
-
-                        String cmd = job.command;
-                        if (cmd.endsWith(" &")) {
-                            cmd = cmd.substring(0, cmd.length() - 2);
-                        }
-
-                        System.out.printf(
-                                "[%d]%c  %-24s%s%n",
-                                job.id,
-                                marker,
-                                "Done",
-                                cmd
-                        );
-
-                        jobsToRemove.add(job);
-
-                    } else {
-
-                        System.out.printf(
-                                "[%d]%c  %-24s%s%n",
-                                job.id,
-                                marker,
-                                "Running",
-                                job.command
-                        );
-                    }
+                    System.out.printf(
+                            "[%d]%c  %-24s%s%n",
+                            job.id,
+                            marker,
+                            "Running",
+                            job.command
+                    );
                 }
-
-                jobs.removeAll(jobsToRemove);
             }// pwd
             else if (command.equals("pwd")) {
                 System.out.println(currentDirectory.toAbsolutePath());
