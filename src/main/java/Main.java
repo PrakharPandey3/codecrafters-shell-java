@@ -1,3 +1,4 @@
+
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,14 +26,21 @@ public class Main {
         List<String> args = new ArrayList<>();
 
         StringBuilder current = new StringBuilder();
+
         boolean inSingleQuotes = false;
+        boolean inDoubleQuotes = false;
 
         for (int i = 0; i < input.length(); i++) {
             char ch = input.charAt(i);
 
-            if (ch == '\'') {
+            if (ch == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
-            } else if (Character.isWhitespace(ch) && !inSingleQuotes) {
+            } else if (ch == '"' && !inSingleQuotes) {
+                inDoubleQuotes = !inDoubleQuotes;
+            } else if (Character.isWhitespace(ch)
+                    && !inSingleQuotes
+                    && !inDoubleQuotes) {
+
                 if (current.length() > 0) {
                     args.add(current.toString());
                     current.setLength(0);
@@ -70,9 +78,7 @@ public class Main {
             // exit
             if (command.equals("exit")) {
                 return;
-            }
-
-            // echo
+            } // echo
             else if (command.equals("echo")) {
                 for (int i = 1; i < parts.size(); i++) {
                     if (i > 1) {
@@ -81,14 +87,10 @@ public class Main {
                     System.out.print(parts.get(i));
                 }
                 System.out.println();
-            }
-
-            // pwd
+            } // pwd
             else if (command.equals("pwd")) {
                 System.out.println(currentDirectory.toAbsolutePath());
-            }
-
-            // cd
+            } // cd
             else if (command.equals("cd")) {
 
                 if (parts.size() < 2) {
@@ -114,9 +116,7 @@ public class Main {
                 } else {
                     System.out.println("cd: " + dir + ": No such file or directory");
                 }
-            }
-
-            // type
+            } // type
             else if (command.equals("type")) {
 
                 if (parts.size() < 2) {
@@ -142,9 +142,7 @@ public class Main {
                         System.out.println(cmd + ": not found");
                     }
                 }
-            }
-
-            // external command
+            } // external command
             else {
 
                 Path executable = findExecutable(command);
