@@ -214,6 +214,38 @@ public class Main {
         }
     }
 
+    private static void executePipeline(
+            List<String> left,
+            List<String> right,
+            Path currentDirectory) throws Exception {
+
+        ProcessBuilder pb1 = new ProcessBuilder(left);
+        pb1.directory(currentDirectory.toFile());
+
+        ProcessBuilder pb2 = new ProcessBuilder(right);
+        pb2.directory(currentDirectory.toFile());
+
+        Process p1 = pb1.start();
+        Process p2 = pb2.start();
+
+        Thread pipeThread = new Thread(() -> {
+            try (
+                    var in = p1.getInputStream(); var out = p2.getOutputStream()) {
+                in.transferTo(out);
+            } catch (Exception ignored) {
+            }
+        });
+
+        pipeThread.start();
+
+        p2.getInputStream().transferTo(System.out);
+        p2.getErrorStream().transferTo(System.err);
+
+        p1.waitFor();
+        pipeThread.join();
+        p2.waitFor();
+    }
+
     public static void main(String[] args) throws Exception {
         List<Job> jobs = new ArrayList<>();
 
@@ -233,6 +265,19 @@ public class Main {
 
             ParsedCommand parsed = parseRedirection(tokens);
             List<String> parts = parsed.args;
+            int pipeIndex = parts.indexOf("|");
+
+            if (pipeIndex != -1) {
+
+                List<String> left
+                        = new ArrayList<>(parts.subList(0, pipeIndex));
+
+                List<String> right
+                        = new ArrayList<>(parts.subList(pipeIndex + 1, parts.size()));
+
+                executePipeline(left, right, currentDirectory);
+                continue;
+            }
             boolean background = false;
 
             if (!parts.isEmpty() && parts.get(parts.size() - 1).equals("&")) {
