@@ -221,32 +221,18 @@ public class Main {
 
         ProcessBuilder pb1 = new ProcessBuilder(left);
         pb1.directory(currentDirectory.toFile());
+        pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
 
         ProcessBuilder pb2 = new ProcessBuilder(right);
         pb2.directory(currentDirectory.toFile());
-
-        pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
         pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+        pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
 
-        Process p1 = pb1.start();
-        Process p2 = pb2.start();
+        List<Process> processes
+                = ProcessBuilder.startPipeline(List.of(pb1, pb2));
 
-        Thread pipeThread = new Thread(() -> {
-            try (
-                    var in = p1.getInputStream(); var out = p2.getOutputStream()) {
-                in.transferTo(out);
-                out.close(); // critical
-            } catch (Exception ignored) {
-            }
-        });
-
-        pipeThread.start();
-
-        p2.getInputStream().transferTo(System.out);
-
-        p1.waitFor();
-        pipeThread.join();
-        p2.waitFor();
+        processes.get(0).waitFor();
+        processes.get(1).waitFor();
     }
 
     public static void main(String[] args) throws Exception {
