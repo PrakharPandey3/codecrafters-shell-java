@@ -135,6 +135,70 @@ public class Main {
         return args;
     }
 
+    private static boolean isBuiltin(String cmd) {
+        return cmd.equals("echo")
+                || cmd.equals("type")
+                || cmd.equals("pwd");
+    }
+
+    private static String executeBuiltin(
+            List<String> cmd,
+            Path currentDirectory) {
+
+        String command = cmd.get(0);
+
+        if (command.equals("echo")) {
+
+            StringBuilder sb = new StringBuilder();
+
+            for (int i = 1; i < cmd.size(); i++) {
+                if (i > 1) {
+                    sb.append(" ");
+                }
+                sb.append(cmd.get(i));
+            }
+
+            return sb + System.lineSeparator();
+        }
+
+        if (command.equals("pwd")) {
+            return currentDirectory.toAbsolutePath()
+                    + System.lineSeparator();
+        }
+
+        if (command.equals("type")) {
+
+            if (cmd.size() < 2) {
+                return "";
+            }
+
+            String target = cmd.get(1);
+
+            if (target.equals("exit")
+                    || target.equals("echo")
+                    || target.equals("type")
+                    || target.equals("pwd")
+                    || target.equals("cd")
+                    || target.equals("jobs")) {
+
+                return target + " is a shell builtin"
+                        + System.lineSeparator();
+            }
+
+            Path executable = findExecutable(target);
+
+            if (executable != null) {
+                return target + " is " + executable
+                        + System.lineSeparator();
+            }
+
+            return target + ": not found"
+                    + System.lineSeparator();
+        }
+
+        return "";
+    }
+
     static class Job {
 
         int id;
@@ -219,20 +283,60 @@ public class Main {
             List<String> right,
             Path currentDirectory) throws Exception {
 
-        ProcessBuilder pb1 = new ProcessBuilder(left);
-        pb1.directory(currentDirectory.toFile());
-        pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+        String leftOutput;
 
-        ProcessBuilder pb2 = new ProcessBuilder(right);
-        pb2.directory(currentDirectory.toFile());
-        pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
-        pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+        if (isBuiltin(left.get(0))) {
 
-        List<Process> processes
-                = ProcessBuilder.startPipeline(List.of(pb1, pb2));
+            leftOutput = executeBuiltin(
+                    left,
+                    currentDirectory
+            );
 
-        processes.get(0).waitFor();
-        processes.get(1).waitFor();
+        } else {
+
+            ProcessBuilder pb
+                    = new ProcessBuilder(left);
+
+            pb.directory(currentDirectory.toFile());
+
+            Process p = pb.start();
+
+            leftOutput
+                    = new String(
+                            p.getInputStream()
+                                    .readAllBytes()
+                    );
+
+            p.waitFor();
+        }
+
+        if (isBuiltin(right.get(0))) {
+
+            System.out.print(
+                    executeBuiltin(
+                            right,
+                            currentDirectory
+                    )
+            );
+
+            return;
+        }
+
+        ProcessBuilder pb
+                = new ProcessBuilder(right);
+
+        pb.directory(currentDirectory.toFile());
+
+        Process p = pb.start();
+
+        try (var stdin = p.getOutputStream()) {
+            stdin.write(leftOutput.getBytes());
+        }
+
+        p.getInputStream().transferTo(System.out);
+        p.getErrorStream().transferTo(System.err);
+
+        p.waitFor();
     }
 
     public static void main(String[] args) throws Exception {
