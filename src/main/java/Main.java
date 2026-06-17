@@ -191,9 +191,31 @@ public class Main {
         jobs.removeAll(jobsToRemove);
     }
 
+    private static int getNextJobId(List<Job> jobs) {
+
+        int id = 1;
+
+        while (true) {
+
+            boolean found = false;
+
+            for (Job job : jobs) {
+                if (job.id == id) {
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found) {
+                return id;
+            }
+
+            id++;
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         List<Job> jobs = new ArrayList<>();
-        int nextJobId = 1;
 
         Scanner sc = new Scanner(System.in);
         Path currentDirectory = Path.of(System.getProperty("user.dir"));
@@ -433,17 +455,17 @@ public class Main {
                     Process process = pb.start();
 
                     if (background) {
+                        int jobId = getNextJobId(jobs);
+
                         jobs.add(
                                 new Job(
-                                        nextJobId,
+                                        jobId,
                                         process,
                                         String.join(" ", parts) + " &"
                                 )
                         );
 
-                        System.out.println("[" + nextJobId + "] " + process.pid());
-
-                        nextJobId++;
+                        System.out.println("[" + jobId + "] " + process.pid());
                     } else {
                         process.waitFor();
                     }
