@@ -1,3 +1,4 @@
+
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,18 +30,17 @@ public class Main {
 
             if (input.equals("exit")) {
                 return;
-            }
-
-            else if (input.startsWith("echo ")) {
+            } else if (input.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
+            } else if (input.startsWith("echo ")) {
                 System.out.println(input.substring(5));
-            }
-
-            else if (input.startsWith("type ")) {
+            } else if (input.startsWith("type ")) {
                 String command = input.substring(5);
 
                 if (command.equals("exit")
                         || command.equals("echo")
-                        || command.equals("type")) {
+                        || command.equals("type")
+                        || command.equals("pwd")) {
 
                     System.out.println(command + " is a shell builtin");
                 } else {
@@ -52,9 +52,7 @@ public class Main {
                         System.out.println(command + ": not found");
                     }
                 }
-            }
-
-            else {
+            } else {
                 String[] parts = input.split("\\s+");
                 String command = parts[0];
 
