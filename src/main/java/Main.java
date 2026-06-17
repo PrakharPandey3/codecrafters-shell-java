@@ -279,70 +279,49 @@ public class Main {
     }
 
     private static void executePipeline(
-            List<String> left,
-            List<String> right,
+            List<List<String>> commands,
             Path currentDirectory) throws Exception {
 
-        boolean leftBuiltin = isBuiltin(left.get(0));
-        boolean rightBuiltin = isBuiltin(right.get(0));
+        String input = "";
 
-        // Both external -> use OS pipeline
-        if (!leftBuiltin && !rightBuiltin) {
+        for (int i = 0; i < commands.size(); i++) {
 
-            ProcessBuilder pb1 = new ProcessBuilder(left);
-            pb1.directory(currentDirectory.toFile());
-            pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+            List<String> cmd = commands.get(i);
 
-            ProcessBuilder pb2 = new ProcessBuilder(right);
-            pb2.directory(currentDirectory.toFile());
-            pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
-            pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+            boolean builtin = isBuiltin(cmd.get(0));
 
-            List<Process> processes
-                    = ProcessBuilder.startPipeline(List.of(pb1, pb2));
+            String output;
 
-            processes.get(1).waitFor();
-            return;
+            if (builtin) {
+
+                output = executeBuiltin(cmd, currentDirectory);
+
+            } else {
+
+                ProcessBuilder pb
+                        = new ProcessBuilder(cmd);
+
+                pb.directory(currentDirectory.toFile());
+
+                Process p = pb.start();
+
+                if (!input.isEmpty()) {
+                    try (var stdin = p.getOutputStream()) {
+                        stdin.write(input.getBytes());
+                    }
+                }
+
+                output = new String(
+                        p.getInputStream().readAllBytes()
+                );
+
+                p.waitFor();
+            }
+
+            input = output;
         }
 
-        // builtin pipeline handling
-        String leftOutput;
-
-        if (leftBuiltin) {
-            leftOutput = executeBuiltin(left, currentDirectory);
-        } else {
-            ProcessBuilder pb = new ProcessBuilder(left);
-            pb.directory(currentDirectory.toFile());
-
-            Process p = pb.start();
-
-            leftOutput = new String(
-                    p.getInputStream().readAllBytes()
-            );
-
-            p.waitFor();
-        }
-
-        if (rightBuiltin) {
-            System.out.print(
-                    executeBuiltin(right, currentDirectory)
-            );
-            return;
-        }
-
-        ProcessBuilder pb = new ProcessBuilder(right);
-        pb.directory(currentDirectory.toFile());
-
-        Process p = pb.start();
-
-        try (var stdin = p.getOutputStream()) {
-            stdin.write(leftOutput.getBytes());
-        }
-
-        p.getInputStream().transferTo(System.out);
-        p.getErrorStream().transferTo(System.err);
-
-        p.waitFor();
+        System.out.print(input);
     }
 
     public static void main(String[] args) throws Exception {
@@ -364,17 +343,24 @@ public class Main {
 
             ParsedCommand parsed = parseRedirection(tokens);
             List<String> parts = parsed.args;
-            int pipeIndex = parts.indexOf("|");
+            List<List<String>> commands = new ArrayList<>();
 
-            if (pipeIndex != -1) {
+            List<String> current = new ArrayList<>();
 
-                List<String> left
-                        = new ArrayList<>(parts.subList(0, pipeIndex));
+            for (String token : parts) {
 
-                List<String> right
-                        = new ArrayList<>(parts.subList(pipeIndex + 1, parts.size()));
+                if (token.equals("|")) {
+                    commands.add(current);
+                    current = new ArrayList<>();
+                } else {
+                    current.add(token);
+                }
+            }
 
-                executePipeline(left, right, currentDirectory);
+            commands.add(current);
+            if (parts.contains("|")) {
+
+                executePipeline(commands, currentDirectory);
                 continue;
             }
             boolean background = false;
