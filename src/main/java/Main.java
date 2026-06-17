@@ -36,7 +36,9 @@ public class Main {
 
                 Path target;
 
-                if (Path.of(dir).isAbsolute()) {
+                if (dir.equals("~")) {
+                    target = Path.of(System.getenv("HOME"));
+                } else if (Path.of(dir).isAbsolute()) {
                     target = Path.of(dir);
                 } else {
                     target = currentDirectory.resolve(dir);
