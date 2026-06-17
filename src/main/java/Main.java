@@ -276,6 +276,8 @@ public class Main {
                 }
             } else if (command.equals("jobs")) {
 
+                List<Job> jobsToRemove = new ArrayList<>();
+
                 int totalJobs = jobs.size();
 
                 for (int i = 0; i < totalJobs; i++) {
@@ -290,14 +292,37 @@ public class Main {
                         marker = '-';
                     }
 
-                    System.out.printf(
-                            "[%d]%c  %-24s%s%n",
-                            job.id,
-                            marker,
-                            "Running",
-                            job.command
-                    );
+                    if (job.process.isAlive()) {
+
+                        System.out.printf(
+                                "[%d]%c  %-24s%s%n",
+                                job.id,
+                                marker,
+                                "Running",
+                                job.command
+                        );
+
+                    } else {
+
+                        String cmd = job.command;
+
+                        if (cmd.endsWith(" &")) {
+                            cmd = cmd.substring(0, cmd.length() - 2);
+                        }
+
+                        System.out.printf(
+                                "[%d]%c  %-24s%s%n",
+                                job.id,
+                                marker,
+                                "Done",
+                                cmd
+                        );
+
+                        jobsToRemove.add(job);
+                    }
                 }
+
+                jobs.removeAll(jobsToRemove);
             }// pwd
             else if (command.equals("pwd")) {
                 System.out.println(currentDirectory.toAbsolutePath());
