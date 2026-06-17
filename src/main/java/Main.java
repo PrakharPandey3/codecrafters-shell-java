@@ -39,6 +39,20 @@ public class Main {
                     current.append(input.charAt(i + 1));
                     i++;
                 }
+            } // Backslash inside double quotes
+            else if (ch == '\\' && inDoubleQuotes) {
+                if (i + 1 < input.length()) {
+                    char next = input.charAt(i + 1);
+
+                    if (next == '"' || next == '\\') {
+                        current.append(next);
+                        i++;
+                    } else {
+                        current.append('\\');
+                    }
+                } else {
+                    current.append('\\');
+                }
             } // Single quotes
             else if (ch == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
@@ -54,8 +68,7 @@ public class Main {
                     args.add(current.toString());
                     current.setLength(0);
                 }
-            } // Normal character
-            else {
+            } else {
                 current.append(ch);
             }
         }
