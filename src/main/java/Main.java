@@ -210,7 +210,9 @@ public class Main {
                         Files.writeString(errFile, "");
                     }
                 }
-            } // pwd
+            } else if (command.equals("jobs")) {
+                System.out.print("");
+            }// pwd
             else if (command.equals("pwd")) {
                 System.out.println(currentDirectory.toAbsolutePath());
             } // cd
@@ -252,7 +254,8 @@ public class Main {
                         || cmd.equals("echo")
                         || cmd.equals("type")
                         || cmd.equals("pwd")
-                        || cmd.equals("cd")) {
+                        || cmd.equals("cd")
+                        || cmd.equals("jobs")) {
 
                     System.out.println(cmd + " is a shell builtin");
                 } else {
