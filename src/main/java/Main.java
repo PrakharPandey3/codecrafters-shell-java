@@ -225,6 +225,9 @@ public class Main {
         ProcessBuilder pb2 = new ProcessBuilder(right);
         pb2.directory(currentDirectory.toFile());
 
+        pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+        pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+
         Process p1 = pb1.start();
         Process p2 = pb2.start();
 
@@ -232,6 +235,7 @@ public class Main {
             try (
                     var in = p1.getInputStream(); var out = p2.getOutputStream()) {
                 in.transferTo(out);
+                out.close(); // critical
             } catch (Exception ignored) {
             }
         });
@@ -239,7 +243,6 @@ public class Main {
         pipeThread.start();
 
         p2.getInputStream().transferTo(System.out);
-        p2.getErrorStream().transferTo(System.err);
 
         p1.waitFor();
         pipeThread.join();
