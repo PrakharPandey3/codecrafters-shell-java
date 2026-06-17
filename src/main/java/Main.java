@@ -11,8 +11,11 @@ public class Main {
     static class ParsedCommand {
 
         List<String> args = new ArrayList<>();
-        String outputFile = null; // > or 1>
-        String errorFile = null;  // 2>
+
+        String outputFile = null;
+        String errorFile = null;
+
+        boolean appendOutput = false;
     }
 
     private static ParsedCommand parseRedirection(List<String> parts) {
@@ -24,6 +27,15 @@ public class Main {
             if (token.equals(">") || token.equals("1>")) {
                 if (i + 1 < parts.size()) {
                     cmd.outputFile = parts.get(i + 1);
+                    cmd.appendOutput = false;
+                }
+                break;
+            }
+
+            if (token.equals(">>") || token.equals("1>>")) {
+                if (i + 1 < parts.size()) {
+                    cmd.outputFile = parts.get(i + 1);
+                    cmd.appendOutput = true;
                 }
                 break;
             }
@@ -155,10 +167,21 @@ public class Main {
                 String output = sb.toString();
 
                 if (parsed.outputFile != null) {
-                    Files.writeString(
-                            currentDirectory.resolve(parsed.outputFile),
-                            output + System.lineSeparator()
-                    );
+                    Path file = currentDirectory.resolve(parsed.outputFile);
+
+                    if (parsed.appendOutput) {
+                        Files.writeString(
+                                file,
+                                output + System.lineSeparator(),
+                                java.nio.file.StandardOpenOption.CREATE,
+                                java.nio.file.StandardOpenOption.APPEND
+                        );
+                    } else {
+                        Files.writeString(
+                                file,
+                                output + System.lineSeparator()
+                        );
+                    }
                 } else {
                     System.out.println(output);
                 }
@@ -236,9 +259,17 @@ public class Main {
                     ProcessBuilder pb = new ProcessBuilder(parts);
                     pb.directory(currentDirectory.toFile());
                     if (parsed.outputFile != null) {
-                        pb.redirectOutput(
-                                currentDirectory.resolve(parsed.outputFile).toFile()
-                        );
+                        if (parsed.appendOutput) {
+                            pb.redirectOutput(
+                                    ProcessBuilder.Redirect.appendTo(
+                                            currentDirectory.resolve(parsed.outputFile).toFile()
+                                    )
+                            );
+                        } else {
+                            pb.redirectOutput(
+                                    currentDirectory.resolve(parsed.outputFile).toFile()
+                            );
+                        }
                     }
 
                     if (parsed.errorFile != null) {
