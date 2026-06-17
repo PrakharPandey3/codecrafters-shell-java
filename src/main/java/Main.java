@@ -16,6 +16,7 @@ public class Main {
         String errorFile = null;
 
         boolean appendOutput = false;
+        boolean appendError = false;
     }
 
     private static ParsedCommand parseRedirection(List<String> parts) {
@@ -43,6 +44,15 @@ public class Main {
             if (token.equals("2>")) {
                 if (i + 1 < parts.size()) {
                     cmd.errorFile = parts.get(i + 1);
+                    cmd.appendError = false;
+                }
+                break;
+            }
+
+            if (token.equals("2>>")) {
+                if (i + 1 < parts.size()) {
+                    cmd.errorFile = parts.get(i + 1);
+                    cmd.appendError = true;
                 }
                 break;
             }
@@ -187,10 +197,18 @@ public class Main {
                 }
 
                 if (parsed.errorFile != null) {
-                    Files.writeString(
-                            currentDirectory.resolve(parsed.errorFile),
-                            ""
-                    );
+                    Path errFile = currentDirectory.resolve(parsed.errorFile);
+
+                    if (parsed.appendError) {
+                        Files.writeString(
+                                errFile,
+                                "",
+                                java.nio.file.StandardOpenOption.CREATE,
+                                java.nio.file.StandardOpenOption.APPEND
+                        );
+                    } else {
+                        Files.writeString(errFile, "");
+                    }
                 }
             } // pwd
             else if (command.equals("pwd")) {
@@ -273,9 +291,17 @@ public class Main {
                     }
 
                     if (parsed.errorFile != null) {
-                        pb.redirectError(
-                                currentDirectory.resolve(parsed.errorFile).toFile()
-                        );
+                        if (parsed.appendError) {
+                            pb.redirectError(
+                                    ProcessBuilder.Redirect.appendTo(
+                                            currentDirectory.resolve(parsed.errorFile).toFile()
+                                    )
+                            );
+                        } else {
+                            pb.redirectError(
+                                    currentDirectory.resolve(parsed.errorFile).toFile()
+                            );
+                        }
                     }
 
                     if (parsed.outputFile == null && parsed.errorFile == null) {
