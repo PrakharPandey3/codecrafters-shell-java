@@ -8,6 +8,31 @@ import java.util.Scanner;
 
 public class Main {
 
+    static class ParsedCommand {
+
+        List<String> args = new ArrayList<>();
+        String outputFile = null;
+    }
+
+    private static ParsedCommand parseRedirection(List<String> parts) {
+        ParsedCommand cmd = new ParsedCommand();
+
+        for (int i = 0; i < parts.size(); i++) {
+            String token = parts.get(i);
+
+            if (token.equals(">") || token.equals("1>")) {
+                if (i + 1 < parts.size()) {
+                    cmd.outputFile = parts.get(i + 1);
+                }
+                break;
+            }
+
+            cmd.args.add(token);
+        }
+
+        return cmd;
+    }
+
     private static Path findExecutable(String command) {
         String pathEnv = System.getenv("PATH");
 
@@ -90,7 +115,14 @@ public class Main {
             System.out.print("$ ");
             String input = sc.nextLine();
 
-            List<String> parts = parseCommand(input);
+            List<String> tokens = parseCommand(input);
+
+            if (tokens.isEmpty()) {
+                continue;
+            }
+
+            ParsedCommand parsed = parseRedirection(tokens);
+            List<String> parts = parsed.args;
 
             if (parts.isEmpty()) {
                 continue;
@@ -103,13 +135,25 @@ public class Main {
                 return;
             } // echo
             else if (command.equals("echo")) {
+                StringBuilder sb = new StringBuilder();
+
                 for (int i = 1; i < parts.size(); i++) {
                     if (i > 1) {
-                        System.out.print(" ");
+                        sb.append(" ");
                     }
-                    System.out.print(parts.get(i));
+                    sb.append(parts.get(i));
                 }
-                System.out.println();
+
+                String output = sb.toString();
+
+                if (parsed.outputFile != null) {
+                    Files.writeString(
+                            currentDirectory.resolve(parsed.outputFile),
+                            output + System.lineSeparator()
+                    );
+                } else {
+                    System.out.println(output);
+                }
             } // pwd
             else if (command.equals("pwd")) {
                 System.out.println(currentDirectory.toAbsolutePath());
@@ -176,7 +220,15 @@ public class Main {
 
                     ProcessBuilder pb = new ProcessBuilder(parts);
                     pb.directory(currentDirectory.toFile());
-                    pb.inheritIO();
+                    if (parsed.outputFile != null) {
+                        pb.redirectOutput(
+                                currentDirectory.resolve(parsed.outputFile).toFile()
+                        );
+
+                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                    } else {
+                        pb.inheritIO();
+                    }
 
                     Process process = pb.start();
                     process.waitFor();
