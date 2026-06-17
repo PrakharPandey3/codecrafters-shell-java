@@ -135,7 +135,23 @@ public class Main {
         return args;
     }
 
+    static class Job {
+
+        int id;
+        long pid;
+        String command;
+        Process process;
+
+        Job(int id, Process process, String command) {
+            this.id = id;
+            this.pid = process.pid();
+            this.command = command;
+            this.process = process;
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        List<Job> jobs = new ArrayList<>();
         int nextJobId = 1;
 
         Scanner sc = new Scanner(System.in);
@@ -218,7 +234,19 @@ public class Main {
                     }
                 }
             } else if (command.equals("jobs")) {
-                System.out.print("");
+
+                for (Job job : jobs) {
+
+                    if (job.process.isAlive()) {
+
+                        System.out.printf(
+                                "[%d]+  %-24s%s%n",
+                                job.id,
+                                "Running",
+                                job.command
+                        );
+                    }
+                }
             }// pwd
             else if (command.equals("pwd")) {
                 System.out.println(currentDirectory.toAbsolutePath());
@@ -329,7 +357,16 @@ public class Main {
                     Process process = pb.start();
 
                     if (background) {
+                        jobs.add(
+                                new Job(
+                                        nextJobId,
+                                        process,
+                                        String.join(" ", parts) + " &"
+                                )
+                        );
+
                         System.out.println("[" + nextJobId + "] " + process.pid());
+
                         nextJobId++;
                     } else {
                         process.waitFor();
