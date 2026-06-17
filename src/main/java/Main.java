@@ -11,7 +11,8 @@ public class Main {
     static class ParsedCommand {
 
         List<String> args = new ArrayList<>();
-        String outputFile = null;
+        String outputFile = null; // > or 1>
+        String errorFile = null;  // 2>
     }
 
     private static ParsedCommand parseRedirection(List<String> parts) {
@@ -23,6 +24,13 @@ public class Main {
             if (token.equals(">") || token.equals("1>")) {
                 if (i + 1 < parts.size()) {
                     cmd.outputFile = parts.get(i + 1);
+                }
+                break;
+            }
+
+            if (token.equals("2>")) {
+                if (i + 1 < parts.size()) {
+                    cmd.errorFile = parts.get(i + 1);
                 }
                 break;
             }
@@ -154,6 +162,13 @@ public class Main {
                 } else {
                     System.out.println(output);
                 }
+
+                if (parsed.errorFile != null) {
+                    Files.writeString(
+                            currentDirectory.resolve(parsed.errorFile),
+                            ""
+                    );
+                }
             } // pwd
             else if (command.equals("pwd")) {
                 System.out.println(currentDirectory.toAbsolutePath());
@@ -224,10 +239,24 @@ public class Main {
                         pb.redirectOutput(
                                 currentDirectory.resolve(parsed.outputFile).toFile()
                         );
+                    }
 
-                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                    } else {
+                    if (parsed.errorFile != null) {
+                        pb.redirectError(
+                                currentDirectory.resolve(parsed.errorFile).toFile()
+                        );
+                    }
+
+                    if (parsed.outputFile == null && parsed.errorFile == null) {
                         pb.inheritIO();
+                    } else {
+                        if (parsed.outputFile == null) {
+                            pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        }
+
+                        if (parsed.errorFile == null) {
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        }
                     }
 
                     Process process = pb.start();
