@@ -352,6 +352,10 @@ public class Main {
         System.out.print(input);
     }
 
+    private static void reapJobsSilent(List<Job> jobs) {
+        jobs.removeIf(job -> !job.process.isAlive());
+    }
+
     public static void main(String[] args) throws Exception {
         List<Job> jobs = new ArrayList<>();
 
@@ -454,6 +458,7 @@ public class Main {
                         Files.writeString(errFile, "");
                     }
                 }
+                reapJobs(jobs);
             } else if (command.equals("jobs")) {
 
                 List<Job> jobsToRemove = new ArrayList<>();
@@ -506,6 +511,7 @@ public class Main {
             }// pwd
             else if (command.equals("pwd")) {
                 System.out.println(currentDirectory.toAbsolutePath());
+                reapJobs(jobs);
             } // cd
             else if (command.equals("cd")) {
 
@@ -529,9 +535,11 @@ public class Main {
 
                 if (Files.exists(target) && Files.isDirectory(target)) {
                     currentDirectory = target;
-                } else {
+                } 
+                else {
                     System.out.println("cd: " + dir + ": No such file or directory");
                 }
+                reapJobs(jobs);
             } // type
             else if (command.equals("type")) {
 
@@ -559,6 +567,7 @@ public class Main {
                         System.out.println(cmd + ": not found");
                     }
                 }
+                reapJobs(jobs);
             } // external command
             else {
 
@@ -626,6 +635,7 @@ public class Main {
                         System.out.println("[" + jobId + "] " + process.pid());
                     } else {
                         process.waitFor();
+                        reapJobs(jobs);
                     }
                 }
             }
